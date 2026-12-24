@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOrCreateUser, updateUserApiKey, setSyncEnabled, updateUserProfile } from "@/lib/dynamodb";
 import { encryptApiKey } from "@/lib/crypto";
-import { requireOwner } from "@/lib/authz";
+import { requireOwner, requireOwnerOrKey } from "@/lib/authz";
 
 // GET /api/user?userId=
 export async function GET(req: NextRequest) {
@@ -9,7 +9,8 @@ export async function GET(req: NextRequest) {
   if (!userId) {
     return NextResponse.json({ error: "userId required" }, { status: 400 });
   }
-  const denied = await requireOwner(userId);
+  // The MCP client reads syncEnabled here with its API key, so "Local only" reaches it.
+  const denied = await requireOwnerOrKey(req, userId);
   if (denied) return denied;
 
   try {

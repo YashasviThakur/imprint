@@ -19,16 +19,23 @@ const USERS_TABLE = process.env.DYNAMODB_USERS_TABLE || "imprint-users";
 // Resolve an imp_live_ API key to its owning userId (null if invalid/revoked).
 export async function getUserIdFromApiKey(key: string): Promise<string | null> {
   if (!key.startsWith("imp_live_")) return null;
-  // Scan for the matching key (table is small; add GSI if it grows large)
-  const res = await ddb.send(new ScanCommand({
-    TableName: USERS_TABLE,
-    FilterExpression: "imprintApiKey = :k",
-    ExpressionAttributeValues: { ":k": key },
-  }));
-  const item = res.Items?.[0];
+  // Scan for the matching key (table is small; add GSI if it grows large). A filtered
+  // scan returns one page at a time, so follow LastEvaluatedKey until the key turns up.
+  let item: Record<string, unknown> | undefined;
+  let start: Record<string, unknown> | undefined;
+  do {
+    const res = await ddb.send(new ScanCommand({
+      TableName: USERS_TABLE,
+      FilterExpression: "imprintApiKey = :k",
+      ExpressionAttributeValues: { ":k": key },
+      ExclusiveStartKey: start,
+    }));
+    item = res.Items?.[0];
+    start = res.LastEvaluatedKey;
+  } while (!item && start);
   if (!item) return null;
-  // userId is stored as an attribute alongside PK/SK (set in getOrCreateUser)
-  return (item.userId as string) ?? null;
+  // A row first written by an upsert has no userId attribute; the key always does.
+  return (item.userId as string) || String(item.PK).replace(/^USER#/, "");
 }
 
 // Extract an API key from Authorization: Bearer or X-Imprint-Key headers.
