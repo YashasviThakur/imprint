@@ -24,7 +24,7 @@ const HYBRID   = !!USER_ID && CFG.syncEnabled;
 const GROQ_KEY = process.env.GROQ_API_KEY;
 // Cloud routes require auth (session or imp_live_ key) — send the key on every
 // mirror call. Without it the server rejects and we stay local-only.
-const IMPRINT_KEY = process.env.IMPRINT_API_KEY || CFG.apiKey || null;
+const IMPRINT_KEY = CFG.apiKey;
 
 const LAST_ACTIVITY_FILE = join(tmpdir(), `imprint-last-activity-${USER_ID}.json`);
 const AFK_THRESHOLD_MS   = 30 * 60 * 1000; // 30 minutes

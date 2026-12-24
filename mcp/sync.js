@@ -37,7 +37,7 @@ const enc = encodeURIComponent;
 // Cloud routes require auth: send the user's imp_live_ API key on every call.
 // Without a key the server rejects the request (sync stays local-only).
 function authHeaders() {
-  const key = process.env.IMPRINT_API_KEY || loadConfig().apiKey;
+  const key = loadConfig().apiKey;
   return key ? { Authorization: `Bearer ${key}` } : {};
 }
 

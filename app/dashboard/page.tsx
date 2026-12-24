@@ -965,11 +965,11 @@ const REMOVE_FOLDER_CMD = `node -e "const o=require('os'),p=require('path'),f=re
 // Portable clone + install: a node one-liner (node is required anyway) that
 // works identically in bash, zsh, PowerShell and cmd.exe — no $HOME/%USERPROFILE%
 // shell differences. Clones into ~/imprint to match the auto-configure path.
-const INSTALL_CMD = `node -e "const{execSync}=require('child_process'),o=require('os'),p=require('path'),f=require('fs');const d=p.join(o.homedir(),'imprint');if(f.existsSync(d)===false){process.chdir(o.homedir());execSync('git clone https://github.com/YashasviThakur/Imprint imprint',{stdio:'inherit'});}execSync('npm install',{cwd:p.join(d,'mcp'),stdio:'inherit'});console.log('Done. Imprint cloned to '+d);"`;
+const INSTALL_CMD = `node -e "const{execSync}=require('child_process'),o=require('os'),p=require('path'),f=require('fs');const d=p.join(o.homedir(),'imprint');if(f.existsSync(d)===false){process.chdir(o.homedir());execSync('git clone https://github.com/YashasviThakur/Imprint imprint',{stdio:'inherit'});}else{execSync('git pull --ff-only',{cwd:d,stdio:'inherit'});}execSync('npm install',{cwd:p.join(d,'mcp'),stdio:'inherit'});console.log('Done. Imprint is at '+d);"`;
 
 // The key that lets the MCP server and hook sync to the cloud. The command saves it to
 // ~/.imprint/config.json, which every connected IDE on that machine reads.
-const saveKeyCmd = (key: string) => `node -e "const f=require('fs'),d=require('path').join(require('os').homedir(),'.imprint'),c=d+'/config.json';f.mkdirSync(d,{recursive:true});const j=f.existsSync(c)?JSON.parse(f.readFileSync(c,'utf8')):{};j.apiKey='${key}';f.writeFileSync(c,JSON.stringify(j,null,2));console.log('Saved')"`;
+const saveKeyCmd = (key: string) => `node -e "const f=require('fs'),d=require('path').join(require('os').homedir(),'.imprint'),c=d+'/config.json';f.mkdirSync(d,{recursive:true});const j=f.existsSync(c)?JSON.parse(f.readFileSync(c,'utf8').trim()||'{}'):{};j.apiKey='${key}';f.writeFileSync(c,JSON.stringify(j,null,2));console.log('Saved')"`;
 
 function CloudKeyStep({ userId }: { userId: string }) {
   const [hasKey, setHasKey] = useState<boolean | null>(null);
@@ -1007,13 +1007,13 @@ function CloudKeyStep({ userId }: { userId: string }) {
     <div>
       <div style={{ fontSize:10.5, color:"rgba(255,255,255,0.45)", fontWeight:700, letterSpacing:"0.09em", marginBottom:4 }}>STEP 3 — CLOUD SYNC KEY</div>
       <div style={{ fontSize:11.5, color:"rgba(255,255,255,0.55)", marginBottom:9, lineHeight:1.45 }}>
-        Cloud sync needs an API key. Without one, memories stay on this machine.
+        Cloud sync needs an API key, and the header switch must say Sync on. Installed Imprint before? Run step 1 again first.
       </div>
       {newKey && (
         <pre tabIndex={0} style={{ margin:"0 0 9px", padding:"12px 14px", borderRadius:11, background:"rgba(0,0,0,0.4)", border:"1px solid rgba(255,255,255,0.07)", fontSize:11, fontFamily:"'JetBrains Mono','Fira Mono',monospace", lineHeight:1.75, color:"rgba(255,255,255,0.75)", whiteSpace:"pre-wrap", wordBreak:"break-all" }}>{saveKeyCmd(newKey)}</pre>
       )}
       {newKey
-        ? <button onClick={copyCmd} style={btn}>Copy command</button>
+        ? <button key="copy" autoFocus onClick={copyCmd} style={btn}>Copy command</button>
         : <button onClick={create} disabled={busy || hasKey === null} style={{ ...btn, opacity: busy || hasKey === null ? 0.5 : 1 }}>{hasKey ? "Replace API key" : "Create API key"}</button>}
       {newKey && <div style={{ fontSize:11, color:"rgba(255,255,255,0.45)", marginTop:8 }}>The key is shown only now.</div>}
       <div role="status" style={{ fontSize:11.5, color:"rgba(255,255,255,0.6)", marginTop:8 }}>{note}</div>
@@ -1080,7 +1080,7 @@ function ConnectIDEModal({ userId, onClose }: { userId: string | null; onClose: 
 
           {/* Step 1: Install */}
           <div>
-            <div style={{ fontSize:10.5, color:"rgba(255,255,255,0.28)", fontWeight:700, letterSpacing:"0.09em", marginBottom:9 }}>STEP 1 — INSTALL MCP SERVER <span style={{ color:"rgba(255,255,255,0.18)", fontWeight:400 }}>(skip if already done)</span></div>
+            <div style={{ fontSize:10.5, color:"rgba(255,255,255,0.28)", fontWeight:700, letterSpacing:"0.09em", marginBottom:9 }}>STEP 1 — INSTALL MCP SERVER <span style={{ color:"rgba(255,255,255,0.18)", fontWeight:400 }}>(run again to update)</span></div>
             <div style={{ position:"relative" }}>
               <pre style={{ margin:0, padding:"12px 50px 12px 14px", borderRadius:11, background:"rgba(0,0,0,0.4)", border:"1px solid rgba(255,255,255,0.07)", fontSize:12, fontFamily:"'JetBrains Mono','Fira Mono',monospace", lineHeight:1.75, color:"rgba(255,255,255,0.65)", whiteSpace:"pre", overflowX:"auto" }}>
                 {INSTALL_CMD}
